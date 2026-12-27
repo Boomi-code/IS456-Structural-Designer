@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IS 456 Structural Designer — RCC Beam, Slab, Column</title>
+<style>
+  :root{--navy:#12314e;--navy2:#1d4e79;--amber:#f2a71b;--ink:#1c2b3a;--muted:#5d7186;
+    --line:#dce6ef;--bg:#f4f8fb;--ok:#157347;--bad:#b42318;--warn:#9a6508}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px 48px}
+  header{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px),
+    linear-gradient(135deg,var(--navy),var(--navy2));background-size:32px 32px,32px 32px,cover;color:#fff;padding:38px 0 30px;margin-bottom:26px}
+  header h1{font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.2}
+  header h1 span{color:var(--amber)}
+  header p{color:#cfe0ef;margin-top:8px;max-width:760px}
+  .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .tab{border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:700;
+    padding:10px 20px;border-radius:999px;cursor:pointer;font-size:.98rem}
+  .tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .panel{display:none;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 2px 12px rgba(18,49,78,.06)}
+  .panel.active{display:block}
+  .panel h2{color:var(--navy);font-size:1.4rem;margin-bottom:4px}
+  .panel .ref{color:var(--muted);font-size:.92rem;margin-bottom:22px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:520px){.fields{grid-template-columns:1fr}}
+  label{font-size:.88rem;font-weight:600;color:var(--muted);display:block}
+  input,select{width:100%;margin-top:5px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:1rem;color:var(--ink);background:#fbfdff}
+  input:focus,select:focus{outline:2px solid var(--amber);border-color:transparent}
+  .results{background:#f7fafc;border:1px solid var(--line);border-radius:14px;padding:20px}
+  .results h3{color:var(--navy);margin-bottom:12px;font-size:1.05rem}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.96rem}
+  .row:last-child{border-bottom:none}
+  .row b{color:var(--navy);white-space:nowrap}
+  .verdict{margin-top:14px;padding:12px 16px;border-radius:10px;font-weight:700;font-size:.96rem}
+  .verdict.ok{background:#e6f4ec;color:var(--ok)}
+  .verdict.bad{background:#fdecea;color:var(--bad)}
+  .verdict.warn{background:#fdf3e0;color:var(--warn)}
+  .note{font-size:.88rem;color:var(--muted);margin-top:14px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .btn{background:var(--amber);color:#231600;border:none;font-weight:700;padding:11px 22px;border-radius:999px;cursor:pointer;font-size:.98rem}
+  .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+  footer{color:var(--muted);font-size:.9rem;margin-top:26px}
+  @media print{.tabs,.actions,header p{display:none}.panel{display:block;break-inside:avoid;margin-bottom:20px}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding-bottom:0">
+  <h1>IS 456 <span>Structural Designer</span></h1>
+  <p>Reinforced concrete design to IS 456:2000 (limit state method) — beam flexure, shear &amp; torsion, one-way &amp; two-way slabs, columns (axial and with moment),
+     isolated footing, serviceability and development length. Enter values; results update live.</p>
+</div></header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-panel="beam">Beam</button>
+    <button class="tab" data-panel="slab">One-way slab</button>
+    <button class="tab" data-panel="column">Column (axial)</button>
+    <button class="tab" data-panel="twoway">Two-way slab</button>
+    <button class="tab" data-panel="colmoment">Column + moment</button>
+    <button class="tab" data-panel="footing">Footing</button>
+    <button class="tab" data-panel="service">Deflection &amp; crack</button>
+    <button class="tab" data-panel="bond">Development length</button>
+  </div>
+
+  <!-- BEAM -->
+  <section class="panel active" id="beam">
+    <h2>Rectangular beam — flexure &amp; shear</h2>
+    <p class="ref">IS 456:2000 Cl. 38 &amp; Annex G (flexure), Cl. 40 with Tables 19–20 (shear), Cl. 26.5.1 (steel limits), Table 16 (cover), Table 5 (durability). Effective depth d = D − cover − stirrup dia − bar dia/2.</p>
+    <div class="grid">
+      <div class="fields">
+        <label>Width b (mm)<input id="b_b" type="number" value="300"></label>
+        <label>Overall depth D (mm)<input id="b_D" type="number" value="550"></label>
+        <label>Exposure condition
+          <select id="b_exp"><option value="mild" selected>Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+        <label>Nominal cover (mm) — Table 16<input id="b_cover" type="number" value="20"></label>
+        <label>Concrete grade
+          <select id="b_fck"><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option></select></label>
+        <label>Steel grade
+          <select id="b_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+        <label>Factored moment M<sub>u</sub> (kN·m)<input id="b_Mu" type="number" value="150"></label>
+        <label>Factored shear V<sub>u</sub> (kN)<input id="b_Vu" type="number" value="120"></label>
+        <label>Factored torsion T<sub>u</sub> (kN·m, 0 if none)<input id="b_Tu" type="number" value="0"></label>
+        <label>Main bar diameter (mm)
+          <select id="b_bar"><option>12</option><option selected>16</option><option>20</option><option>25</option><option>32</option></select></label>
+        <label>Stirrup diameter (mm)
+          <select id="b_stir"><option selected>8</option><option>10</option><option>12</option></select></label>
+        <label>Stirrup legs
+          <select id="b_legs"><option selected>2</option><option>4</option></select></label>
+      </div>
+      <div class="results"><h3>Design result</h3><div id="b_out"></div></div>
+    </div>
+    <p class="note">Doubly reinforced design uses f<sub>sc</sub> from the strain at compression steel level
+      (ε<sub>sc</sub> = 0.0035(1 − d′/x<sub>u,max</sub>)) read from the design stress–strain curve
+      (IS 456 Fig. 23 / SP 16 salient points), with net stress f<sub>sc</sub> − 0.446f<sub>ck</sub>.
+      Torsion (Cl. 41) is included when T<sub>u</sub> &gt; 0: equivalent shear V<sub>e</sub> = V<sub>u</sub> + 1.6T<sub>u</sub>/b, equivalent moment M<sub>e1</sub> = M<sub>u</sub> + T<sub>u</sub>(1+D/b)/1.7, closed stirrups per Cl. 41.4.3.</p>
+  </section>
+
+  <!-- SLAB -->
+  <section class="panel" id="slab">
+    <h2>One-way slab — simply supported strip</h2>
+    <p class="ref">IS 456:2000 Cl. 38, Cl. 26.5.2 (minimum steel &amp; spacing), Cl. 40.2.1.1 (slab shear factor k), Cl. 23.2.1 (span/depth), Table 16 (cover), Table 5 (durability). Effective depth d = D − cover − bar dia/2.</p>
+    <div class="grid">
+      <div class="fields">
+        <label>Effective span L (m)<input id="s_L" type="number" step="0.1" value="3.5"></label>
+        <label>Overall depth D (mm)<input id="s_D" type="number" value="125"></label>
+        <label>Exposure condition
+          <select id="s_exp"><option value="mild" selected>Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+        <label>Nominal cover (mm) — Table 16<input id="s_cover" type="number" value="20"></label>
+        <label>Factored load w<sub>u</sub> (kN/m²)<input id="s_wu" type="number" step="0.1" value="9.2"></label>
+        <label>Concrete grade
+          <select id="s_fck"><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option></select></label>
+        <label>Steel grade
+          <select id="s_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+        <label>Main bar diameter (mm)
+          <select id="s_bar"><option>8</option><option selected>10</option><option>12</option></select></label>
+        <label>Distribution bar diameter (mm)
+          <select id="s_dbar"><option selected>8</option><option>10</option></select></label>
+      </div>
+      <div class="results"><h3>Design result (per metre width)</h3><div id="s_out"></div></div>
+    </div>
+    <p class="note">M<sub>u</sub> = w<sub>u</sub>L²/8 and V<sub>u</sub> = w<sub>u</sub>L/2 for a simply supported strip.
+      Span/depth is compared with the basic value 20 before modification factors (Figs. 4–6).</p>
+  </section>
+
+  <!-- COLUMN -->
+  <section class="panel" id="column">
+    <h2>Short column — axial load</h2>
+    <p class="ref">IS 456:2000 Cl. 39.3 (P<sub>u</sub> = 0.4f<sub>ck</sub>A<sub>c</sub> + 0.67f<sub>y</sub>A<sub>sc</sub>),
+       Cl. 25.1.2 (slenderness), Cl. 25.4 (minimum eccentricity), Cl. 26.5.3 (steel &amp; ties), Table 16 (cover — columns min 40 mm or bar dia), Table 5 (durability)</p>
+    <div class="grid">
+      <div class="fields">
+        <label>Width b (mm)<input id="c_b" type="number" value="400"></label>
+        <label>Depth D (mm)<input id="c_D" type="number" value="400"></label>
+        <label>Factored axial load P<sub>u</sub> (kN)<input id="c_Pu" type="number" value="2000"></label>
+        <label>Unsupported length l (m)<input id="c_l" type="number" step="0.1" value="3.0"></label>
+        <label>Effective length factor (l<sub>e</sub>/l)<input id="c_k" type="number" step="0.05" value="0.65"></label>
+        <label>Concrete grade
+          <select id="c_fck"><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option></select></label>
+        <label>Steel grade
+          <select id="c_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+        <label>Longitudinal bar diameter (mm)
+          <select id="c_bar"><option>12</option><option selected>16</option><option>20</option><option>25</option><option>32</option></select></label>
+        <label>Exposure condition
+          <select id="c_exp"><option value="mild">Mild</option><option value="moderate" selected>Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+        <label>Nominal cover (mm) — Table 16<input id="c_cover" type="number" value="40"></label>
+      </div>
+      <div class="results"><h3>Design result</h3><div id="c_out"></div></div>
+    </div>
+    <p class="note">Valid only for short columns with e<sub>min</sub> ≤ 0.05 × lateral dimension.
+      Columns with significant moments need interaction-diagram design (SP 16), not included here.</p>
+  </section>
+
+  <!-- BOND -->
+  <section class="panel" id="bond">
+    <h2>Development length</h2>
+    <p class="ref">IS 456:2000 Cl. 26.2.1 — L<sub>d</sub> = φ·0.87f<sub>y</sub> / (4τ<sub>bd</sub>)</p>
+    <div class="grid">
+      <div class="fields">
+        <label>Bar diameter φ (mm)
+          <select id="d_phi"><option>8</option><option>10</option><option>12</option><option selected>16</option><option>20</option><option>25</option><option>32</option></select></label>
+        <label>Concrete grade
+          <select id="d_fck"><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option></select></label>
+        <label>Steel grade
+          <select id="d_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+        <label>Bar type
+          <select id="d_type"><option value="deformed" selected>Deformed (HYSD)</option><option value="plain">Plain</option></select></label>
+        <label>Stress state
+          <select id="d_state"><option value="tension" selected>Tension</option><option value="compression">Compression</option></select></label>
+      </div>
+      <div class="results"><h3>Result</h3><div id="d_out"></div></div>
+    </div>
+    <p class="note">τ<sub>bd</sub> for plain bars in tension: M20 = 1.2, M25 = 1.4, M30 = 1.5, M35 = 1.7, M40 = 1.9 N/mm²;
+      +60% for deformed bars, +25% in compression.</p>
+  </section>
+
+
+  <!-- TWO-WAY SLAB -->
+  <section class="panel" id="twoway">
+    <h2>Two-way slab — simply supported, corners free to lift</h2>
+    <p class="ref">IS 456:2000 Annex D Table 27: M<sub>x</sub> = α<sub>x</sub>w<sub>u</sub>l<sub>x</sub>², M<sub>y</sub> = α<sub>y</sub>w<sub>u</sub>l<sub>x</sub>² (l<sub>x</sub> = short span). Table 16 cover, Table 5 durability.</p>
+    <div class="grid"><div class="fields">
+      <label>Short span l<sub>x</sub> (m)<input id="t_lx" type="number" step="0.1" value="4"></label>
+      <label>Long span l<sub>y</sub> (m)<input id="t_ly" type="number" step="0.1" value="5.5"></label>
+      <label>Overall depth D (mm)<input id="t_D" type="number" value="150"></label>
+      <label>Exposure condition<select id="t_exp"><option value="mild" selected>Mild</option><option value="moderate">Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+      <label>Nominal cover (mm) — Table 16<input id="t_cover" type="number" value="20"></label>
+      <label>Factored load w<sub>u</sub> (kN/m²)<input id="t_wu" type="number" step="0.1" value="12"></label>
+      <label>Concrete grade<select id="t_fck"><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option></select></label>
+      <label>Steel grade<select id="t_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+      <label>Bar diameter (mm)<select id="t_bar"><option>8</option><option selected>10</option><option>12</option></select></label>
+    </div><div class="results"><h3>Design result (per metre width)</h3><div id="t_out"></div></div></div>
+    <p class="note">Short-span bars in the bottom layer. Restrained panels with corners held down need Table 26 coefficients and corner torsion steel — not this module.</p>
+  </section>
+
+  <!-- COLUMN + MOMENT -->
+  <section class="panel" id="colmoment">
+    <h2>Column — axial load + uniaxial moment</h2>
+    <p class="ref">IS 456:2000 Cl. 39.1 strain compatibility (interaction diagram by numerical integration, bars equally on two faces), Cl. 25.4 minimum eccentricity, Table 16 cover, Table 5 durability.</p>
+    <div class="grid"><div class="fields">
+      <label>Width b (mm)<input id="m_b" type="number" value="400"></label>
+      <label>Depth D in bending direction (mm)<input id="m_D" type="number" value="400"></label>
+      <label>Factored axial load P<sub>u</sub> (kN)<input id="m_Pu" type="number" value="1500"></label>
+      <label>Factored moment M<sub>u</sub> (kN·m)<input id="m_Mu" type="number" value="150"></label>
+      <label>Unsupported length l (m)<input id="m_l" type="number" step="0.1" value="3.0"></label>
+      <label>Concrete grade<select id="m_fck"><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option></select></label>
+      <label>Steel grade<select id="m_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+      <label>Bar diameter (mm)<select id="m_bar"><option>12</option><option>16</option><option selected>20</option><option>25</option><option>32</option></select></label>
+      <label>Exposure condition<select id="m_exp"><option value="mild">Mild</option><option value="moderate" selected>Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+      <label>Nominal cover (mm) — Table 16<input id="m_cover" type="number" value="40"></label>
+    </div><div class="results"><h3>Design result</h3><div id="m_out"></div></div></div>
+    <p class="note">Short column, uniaxial bending only. Slender columns need additional moments (Cl. 39.7); biaxial bending needs Cl. 39.6 check.</p>
+  </section>
+
+  <!-- FOOTING -->
+  <section class="panel" id="footing">
+    <h2>Isolated footing — axial column load</h2>
+    <p class="ref">IS 456:2000 Cl. 34: plan area from service load + 10% for footing/backfill, bending at column face, one-way shear at d, punching shear at d/2 (Cl. 31.6, τ = k<sub>s</sub>·0.25√f<sub>ck</sub>), cover min 50 mm (Cl. 26.4.2.2).</p>
+    <div class="grid"><div class="fields">
+      <label>Service column load P (kN)<input id="f_P" type="number" value="1000"></label>
+      <label>Safe bearing capacity (kN/m²)<input id="f_sbc" type="number" value="200"></label>
+      <label>Column width (mm)<input id="f_cb" type="number" value="400"></label>
+      <label>Column depth (mm)<input id="f_cD" type="number" value="400"></label>
+      <label>Footing overall depth D (mm)<input id="f_D" type="number" value="600"></label>
+      <label>Exposure condition<select id="f_exp"><option value="mild">Mild</option><option value="moderate" selected>Moderate</option><option value="severe">Severe</option><option value="verySevere">Very severe</option><option value="extreme">Extreme</option></select></label>
+      <label>Nominal cover (mm)<input id="f_cover" type="number" value="50"></label>
+      <label>Concrete grade<select id="f_fck"><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option></select></label>
+      <label>Steel grade<select id="f_fy"><option>250</option><option>415</option><option selected>500</option></select></label>
+      <label>Bar diameter (mm)<select id="f_bar"><option>10</option><option selected>12</option><option>16</option><option>20</option></select></label>
+    </div><div class="results"><h3>Design result</h3><div id="f_out"></div></div></div>
+    <p class="note">Square footing, concentric load, uniform soil pressure. SBC must come from the soil investigation; settlement, sliding, uplift and column dowels are separate checks.</p>
+  </section>
+
+  <!-- SERVICEABILITY -->
+  <section class="panel" id="service">
+    <h2>Beam serviceability — deflection &amp; crack width</h2>
+    <p class="ref">IS 456:2000 Cl. 23.2.1 span/effective-depth with modification factors (Figs. 4–5 approximations), Annex F crack width (limit 0.3 mm, Cl. 35.3.2).</p>
+    <div class="grid"><div class="fields">
+      <label>Effective span L (m)<input id="v_L" type="number" step="0.1" value="6"></label>
+      <label>Support condition<select id="v_sup"><option value="7">Cantilever (basic 7)</option><option value="20" selected>Simply supported (basic 20)</option><option value="26">Continuous (basic 26)</option></select></label>
+      <label>Width b (mm)<input id="v_b" type="number" value="300"></label>
+      <label>Overall depth D (mm)<input id="v_D" type="number" value="550"></label>
+      <label>Nominal cover (mm)<input id="v_cover" type="number" value="30"></label>
+      <label>Main bar diameter (mm)<select id="v_bar"><option>12</option><option selected>16</option><option>20</option><option>25</option></select></label>
+      <label>Tension steel provided A<sub>st</sub> (mm²)<input id="v_Ast" type="number" value="1005"></label>
+      <label>Compression steel provided A<sub>sc</sub> (mm²)<input id="v_Asc" type="number" value="0"></label>
+      <label>Bar spacing c/c (mm)<input id="v_spacing" type="number" value="150"></label>
+      <label>Service moment M<sub>s</sub> (kN·m)<input id="v_Ms" type="number" value="110"></label>
+      <label>Concrete grade<select id="v_fck"><option>20</option><option selected>25</option><option>30</option><option>35</option><option>40</option></select></label>
+      <label>Steel grade<select id="v_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
+    </div><div class="results"><h3>Check result</h3><div id="v_out"></div></div></div>
+    <p class="note">Approximate deemed-to-satisfy deflection check and Annex F crack width for a rectangular beam. Long-term creep/shrinkage deflection for spans over 10 m needs Annex C calculation.</p>
+  </section>
+
+  <div class="actions">
+    <button class="btn" onclick="window.print()">Print / save report (PDF)</button>
+  </div>
+
+  <footer>
+    Preliminary design aid for learning and first estimates. Every result must be checked by a qualified
+    structural engineer against IS 456:2000 and the project conditions before construction use.
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const fmt = (x, d=0) => x.toLocaleString('en-IN', {minimumFractionDigits:d, maximumFractionDigits:d});
+const barArea = phi => Math.PI/4*phi*phi;
+const row = (k,v) => `<div class="row"><span>${k}</span><b>${v}</b></div>`;
+
+/* IS 456 Table 19 — design shear strength of concrete τc (N/mm²) */
+const PT = [0.15,0.25,0.50,0.75,1.00,1.25,1.50,1.75,2.00,2.25,2.50,2.75,3.00];
+const TAU_C = {
+  20:[0.28,0.36,0.48,0.56,0.62,0.67,0.72,0.75,0.79,0.81,0.82,0.82,0.82],
+  25:[0.29,0.36,0.49,0.57,0.64,0.70,0.74,0.78,0.82,0.85,0.88,0.90,0.92],
+  30:[0.29,0.37,0.50,0.59,0.66,0.71,0.76,0.80,0.84,0.88,0.91,0.94,0.96],
+  35:[0.29,0.37,0.50,0.59,0.67,0.73,0.78,0.82,0.86,0.90,0.93,0.95,0.99],
+  40:[0.30,0.38,0.51,0.60,0.68,0.74,0.79,0.84,0.88,0.92,0.95,0.98,1.01]
+};
+const TAU_CMAX = {20:2.8, 25:3.1, 30:3.5, 35:3.7, 40:4.0};
+function tauC(fck, pt){
+  const t = TAU_C[fck];
+  if (pt <= PT[0]) return t[0];
+  if (pt >= PT[PT.length-1]) return t[t.length-1];
+  for (let i=1;i<PT.length;i++){
+    if (pt <= PT[i]){
+      const f = (pt-PT[i-1])/(PT[i]-PT[i-1]);
+      return t[i-1] + f*(t[i]-t[i-1]);
+    }
+  }
+}
+/* IS 456 Table 16 nominal cover + Table 5 durability (RCC) */
+const EXPOSURE = {
+  mild:      {label:'Mild',        cover:20, minGrade:20, wc:0.55, cement:300},
+  moderate:  {label:'Moderate',    cover:30, minGrade:25, wc:0.50, cement:300},
+  severe:    {label:'Severe',      cover:45, minGrade:30, wc:0.45, cement:320},
+  verySevere:{label:'Very severe', cover:50, minGrade:35, wc:0.45, cement:340},
+  extreme:   {label:'Extreme',     cover:75, minGrade:40, wc:0.40, cement:360}
+};
+function durability(expId, cover, fck, extraCoverMin=0){
+  const e = EXPOSURE[$(expId).value];
+  const reqCover = Math.max(e.cover, extraCoverMin);
+  const problems = [];
+  if (cover < reqCover) problems.push(`cover ${fmt(cover)} mm is less than required ${fmt(reqCover)} mm`);
+  if (fck < e.minGrade) problems.push(`M${fck} is below minimum grade M${e.minGrade} for ${e.label.toLowerCase()} exposure`);
+  return {e, reqCover, problems};
+}
+const XU = {250:0.53, 415:0.48, 500:0.46};          /* xu,max/d */
+const KLIM = {250:0.148, 415:0.138, 500:0.133};    /* Mu,lim = K fck b d² */
+function astForMu(Mu, fck, fy, b, d){              /* Mu in N·mm */
+  const r = 1 - 4.6*Mu/(fck*b*d*d);
+  if (r < 0) return NaN;
+  return 0.5*(fck/fy)*(1-Math.sqrt(r))*b*d;
+}
+const roundDown25 = s => Math.max(75, Math.floor(s/10)*10); /* round spacing down to nearest 10 mm */
+/* Design stress-strain curve for cold-worked bars (IS 456 Fig. 23 / SP 16 salient points) */
+const STEEL_CURVE = {
+  415:[[0.00144,288.7],[0.00163,306.7],[0.00192,324.8],[0.00241,342.8],[0.00276,351.8],[0.00380,360.9]],
+  500:[[0.00174,347.8],[0.00195,369.6],[0.00226,391.3],[0.00277,413.0],[0.00312,423.9],[0.00417,434.8]]
+};
+function steelStress(fy, eps){
+  if (fy===250) return Math.min(0.87*fy, 200000*eps);
+  const pts = STEEL_CURVE[fy];
+  if (eps <= pts[0][0]) return 200000*eps;
+  for (let i=1;i<pts.length;i++){
+    if (eps <= pts[i][0]){
+      const f=(eps-pts[i-1][0])/(pts[i][0]-pts[i-1][0]);
+      return pts[i-1][1] + f*(pts[i][1]-pts[i-1][1]);
+    }
+  }
+  return 0.87*fy;
+}
+
+function beam(){
+  const b=num('b_b'), D=num('b_D'), cover=num('b_cover');
+  const fck=num('b_fck'), fy=num('b_fy'), Mu=num('b_Mu')*1e6, Vu=num('b_Vu')*1e3, Tu=num('b_Tu')*1e6;
+  const bar=num('b_bar'), stir=num('b_stir'), legs=num('b_legs');
+  const d = D - cover - stir - bar/2;          /* effective depth from nominal cover */
+  const dc = cover + stir + bar/2;             /* effective cover to compression steel */
+  const dur = durability('b_exp', cover, fck);
+  const out = $('b_out');
+  if (!(b>0 && D>0 && d>0)) { out.innerHTML = '<div class="verdict bad">Check section dimensions and cover — effective depth must be positive.</div>'; return; }
+
+  const MuLim = KLIM[fy]*fck*b*d*d;
+  const astMin = 0.85*b*d/fy, astMax = 0.04*b*D;
+  let Ast, Asc=0, type, extra='';
+  if (Mu <= MuLim){
+    type = 'Singly reinforced';
+    Ast = Math.max(astForMu(Mu,fck,fy,b,d), astMin);
+  } else {
+    type = 'Doubly reinforced';
+    const xuMax = XU[fy]*d;
+    const Ast1 = MuLim/(0.87*fy*(d-0.42*xuMax));
+    const epsSc = 0.0035*(1-dc/xuMax);
+    const fsc = steelStress(fy, epsSc);
+    const fcc = 0.446*fck;
+    Asc = (Mu-MuLim)/((fsc-fcc)*(d-dc));
+    Ast = Ast1 + Asc*(fsc-fcc)/(0.87*fy);
+    extra = row('Compression steel stress f<sub>sc</sub>', fmt(fsc)+' N/mm²');
+  }
+  /* Torsion (Cl. 41) */
+  let torRows='', tauVe=0, svTorsion=Infinity;
+  if (Tu>0){
+    const Mt = Tu*(1+D/b)/1.7, Me1 = Mu+Mt, Me2 = Math.max(Mt-Mu,0);
+    const Ve = Vu + 1.6*Tu/b; tauVe = Ve/(b*d);
+    const AstMe = Me1<=MuLim ? astForMu(Me1,fck,fy,b,d) : NaN;
+    if (AstMe) Ast = Math.max(Ast, AstMe);
+    const AscMe2 = Me2>0 ? astForMu(Me2,fck,fy,b,d) : 0;
+    if (AscMe2) Asc = Math.max(Asc, AscMe2);
+    const b1=b-2*cover-stir, d1=D-2*cover-stir;
+    torRows = row('Torsion: M<sub>t</sub> / M<sub>e1</sub>', fmt(Mt/1e6,1)+' / '+fmt(Me1/1e6,1)+' kN·m') +
+      (Me2>0?row('Torsion: M<sub>e2</sub> compression face', fmt(Me2/1e6,1)+' kN·m'):'') +
+      row('Equivalent shear V<sub>e</sub> / τ<sub>ve</sub>', fmt(Ve/1e3,1)+' kN / '+fmt(tauVe,2)+' N/mm²');
+    svTorsion = {b1,d1,Me1};
+  }
+  const nBars = Math.max(2, Math.ceil(Ast/barArea(bar)));
+  const AstProv = nBars*barArea(bar);
+  const pt = 100*AstProv/(b*d);
+
+  /* Shear */
+  const tauV = Vu/(b*d), tc = tauC(fck,pt), tcMax = TAU_CMAX[fck];
+  const Vc = tc*b*d, Vus = Vu - Vc;
+  const Asv = legs*barArea(stir);
+  const fyStir = Math.min(fy,415);
+  const svStrength = Vus>0 ? 0.87*fyStir*Asv*d/Vus : Infinity;
+  const svMinSteel = Asv*0.87*fyStir/(0.4*b);
+  const svMax = Math.min(0.75*d, 300);
+  let svReq = Math.min(svStrength, svMinSteel, svMax);
+  if (Tu>0){
+    const {b1,d1} = svTorsion;
+    const asvPerSv = Tu/(b1*d1*0.87*fyStir) + Vu/(2.5*d1*0.87*fyStir);
+    const asvMin = Math.max(tauVe-tc,0)*b/(0.87*fyStir);
+    svReq = Math.min(svReq, Asv/Math.max(asvPerSv,asvMin), b1, (b1+d1)/4, 300);
+  }
+  const svProv = roundDown25(svReq);
+
+  const clearNeeded = nBars*bar + (nBars-1)*Math.max(bar,25);
+  const clearAvail = b - 2*cover - 2*stir;
+  let verdict;
+  if (dur.problems.length) verdict = ['warn', 'Durability (Tables 5 & 16): ' + dur.problems.join('; ') + '.'];
+  else if (svReq < 75) verdict = ['warn', `Required stirrup spacing ${fmt(svReq)} mm is below practical 75 mm — use larger stirrup diameter or more legs.`];
+  else if (clearNeeded > clearAvail) verdict = ['warn', `${nBars}–${bar} mm bars do not fit in one layer in ${fmt(b)} mm width — use two layers (effective depth will reduce) or larger bars.`];
+  else if (D > 750) verdict = ['warn', `Depth over 750 mm: also provide side-face reinforcement 0.1% of web area (Cl. 26.5.1.3), spacing ≤ 300 mm.`];
+  else if (Math.max(tauV,tauVe) > tcMax) verdict = ['bad', `τ<sub>v</sub> exceeds τ<sub>c,max</sub> — increase section size or concrete grade. Stirrups cannot fix this.`];
+  else if (Ast > astMax || Asc > astMax) verdict = ['bad', 'Required steel exceeds 4% of gross section — increase section size.'];
+  else verdict = ['ok', `${type} section works. Provide ${nBars}–${bar} mm tension bars${Asc?` and compression steel ${fmt(Asc)} mm²`:''}, ${legs}-legged ${stir} mm stirrups @ ${svProv} mm c/c.`];
+
+  out.innerHTML =
+    row('Exposure / nominal cover', `${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`) +
+    row('Effective depth d', fmt(d)+' mm') +
+    row('Section type', type) +
+    row('Limiting moment M<sub>u,lim</sub>', fmt(MuLim/1e6,1)+' kN·m') +
+    row('Tension steel required A<sub>st</sub>', fmt(Ast)+' mm²') +
+    (Asc ? row('Compression steel required A<sub>sc</sub>', fmt(Asc)+' mm²') : '') +
+    extra +
+    row('Minimum steel (0.85bd/f<sub>y</sub>)', fmt(astMin)+' mm²') +
+    row('Maximum steel (4% bD)', fmt(astMax)+' mm²') +
+    row(`Provide tension bars`, `${nBars}–${bar} mm (${fmt(AstProv)} mm²)`) +
+    row('Steel percentage p<sub>t</sub>', fmt(pt,2)+' %') +
+    row('Nominal shear stress τ<sub>v</sub>', fmt(tauV,2)+' N/mm²') +
+    row('Concrete shear strength τ<sub>c</sub> (Table 19)', fmt(tc,2)+' N/mm²') +
+    row('Maximum shear stress τ<sub>c,max</sub> (Table 20)', fmt(tcMax,1)+' N/mm²') +
+    row('Shear carried by concrete V<sub>c</sub>', fmt(Vc/1e3,1)+' kN') +
+    row('Shear for stirrups V<sub>us</sub>', fmt(Math.max(Vus,0)/1e3,1)+' kN') +
+    row(`Stirrup spacing required`, fmt(svReq)+' mm') +
+    row(`Provide stirrups`, `${legs}-legged ${stir} mm @ ${svProv} mm c/c${Tu>0?' (closed hoops)':''}`) + torRows +
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function slab(){
+  const L=num('s_L'), D=num('s_D'), cover=num('s_cover'), wu=num('s_wu');
+  const fck=num('s_fck'), fy=num('s_fy'), bar=num('s_bar'), dbar=num('s_dbar');
+  const out=$('s_out'), b=1000, d=D-cover-bar/2;
+  const dur = durability('s_exp', cover, fck);
+  if (!(L>0 && d>0)) { out.innerHTML='<div class="verdict bad">Check span and depth.</div>'; return; }
+  const Mu = wu*L*L/8*1e6, Vu = wu*L/2*1e3;
+  const MuLim = KLIM[fy]*fck*b*d*d;
+  const astMin = (fy===250?0.0015:0.0012)*b*D;
+  let Ast = astForMu(Mu,fck,fy,b,d);
+  const over = Mu > MuLim;
+  Ast = Math.max(Ast||0, astMin);
+  const spacing = Math.min(barArea(bar)/Ast*1000, 3*d, 300);
+  const spacingProv = roundDown25(spacing);
+  const AstProv = barArea(bar)/spacingProv*1000;
+  const distSpacing = Math.min(barArea(dbar)/astMin*1000, 5*d, 300); /* 300 mm per Amendment 3 */
+  const pt = 100*AstProv/(b*d);
+  const k = D<=100?1.3 : D<=125?1.25 : D<=150?1.2 : D<=175?1.15 : D<=200?1.1 : D<=250?1.05 : 1.0;
+  const tauV = Vu/(b*d), tcSlab = k*tauC(fck,pt);
+  const spanDepth = L*1000/d;
+
+  let verdict;
+  if (dur.problems.length) verdict=['warn','Durability (Tables 5 & 16): ' + dur.problems.join('; ') + '.'];
+  else if (bar > D/8) verdict=['warn',`Main bar diameter ${bar} mm exceeds D/8 = ${fmt(D/8)} mm (Cl. 26.5.2.2) — use smaller bars.`];
+  else if (AstProv < Ast) verdict=['warn','Provided main steel is less than required at practical spacing — use larger bars or closer spacing.'];
+  else if (over) verdict=['bad','Moment exceeds limiting moment — increase slab depth.'];
+  else if (tauV > tcSlab) verdict=['warn','Shear stress exceeds k·τ<sub>c</sub> — increase depth or steel.'];
+  else if (spanDepth > 20) verdict=['warn',`Span/depth ${fmt(spanDepth,1)} exceeds basic 20 — check modification factors (Fig. 4) or increase depth.`];
+  else verdict=['ok',`Provide ${bar} mm main bars @ ${spacingProv} mm c/c and ${dbar} mm distribution bars @ ${roundDown25(distSpacing)} mm c/c.`];
+
+  out.innerHTML =
+    row('Exposure / nominal cover', `${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`) +
+    row('Effective depth d', fmt(d)+' mm') +
+    row('Factored moment M<sub>u</sub>', fmt(Mu/1e6,2)+' kN·m/m') +
+    row('Limiting moment M<sub>u,lim</sub>', fmt(MuLim/1e6,2)+' kN·m/m') +
+    row('Main steel required', fmt(Ast)+' mm²/m') +
+    row('Minimum steel', fmt(astMin)+' mm²/m') +
+    row(`Provide main bars`, `${bar} mm @ ${spacingProv} mm c/c (${fmt(AstProv)} mm²/m)`) +
+    row(`Distribution steel`, `${dbar} mm @ ${roundDown25(distSpacing)} mm c/c`) +
+    row('Span / effective depth', fmt(spanDepth,1)+' (basic limit 20)') +
+    row('Shear stress τ<sub>v</sub> vs k·τ<sub>c</sub>', `${fmt(tauV,2)} vs ${fmt(tcSlab,2)} N/mm²`) +
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function column(){
+  const b=num('c_b'), D=num('c_D'), Pu=num('c_Pu')*1e3, l=num('c_l')*1000, kf=num('c_k');
+  const fck=num('c_fck'), fy=num('c_fy'), bar=num('c_bar'), cover=num('c_cover');
+  const out=$('c_out'), Ag=b*D, le=kf*l;
+  const dur = durability('c_exp', cover, fck, Math.max(40, bar));
+  if (!(b>0&&D>0&&Pu>0)) { out.innerHTML='<div class="verdict bad">Check inputs.</div>'; return; }
+  const slender = Math.max(le/b, le/D);
+  const eminB = Math.max(l/500 + b/30, 20), eminD = Math.max(l/500 + D/30, 20);
+  const axialOK = eminB <= 0.05*b && eminD <= 0.05*D;
+  let Asc = (Pu - 0.4*fck*Ag)/(0.67*fy - 0.4*fck);
+  const ascMin=0.008*Ag, ascMax=0.06*Ag;
+  const AscReq = Math.max(Asc, ascMin);
+  let nBars = Math.max(4, Math.ceil(AscReq/barArea(bar)));
+  if (nBars%2) nBars++;
+  const AscProv = nBars*barArea(bar);
+  const PuCap = 0.4*fck*(Ag-AscProv) + 0.67*fy*AscProv;
+  const tieDia = Math.max(6, Math.ceil(bar/4));
+  const tiePitch = Math.min(b, D, 16*bar, 300);
+
+  const periSpacing = 2*(b+D)/nBars;
+  let verdict;
+  if (dur.problems.length) verdict=['warn','Durability (Tables 5 & 16): ' + dur.problems.join('; ') + '.'];
+  else if (periSpacing > 300) verdict=['warn',`Bar spacing along periphery approx ${fmt(periSpacing)} mm exceeds 300 mm (Cl. 26.5.3.1) - provide more bars.`];
+  else if (slender >= 12) verdict=['bad',`Slender column (l<sub>e</sub>/D = ${fmt(slender,1)} ≥ 12) — additional moments required (Cl. 39.7). Axial formula not valid.`];
+  else if (!axialOK) verdict=['warn','Minimum eccentricity exceeds 0.05 × lateral dimension — design with moments (interaction diagrams).'];
+  else if (AscReq > ascMax) verdict=['bad','Steel exceeds 6% — increase column size or concrete grade.'];
+  else verdict=['ok',`Provide ${nBars}–${bar} mm longitudinal bars with ${tieDia} mm ties @ ${roundDown25(tiePitch)} mm c/c. Capacity ${fmt(PuCap/1e3)} kN ≥ ${fmt(Pu/1e3)} kN.`];
+
+  out.innerHTML =
+    row('Exposure / nominal cover', `${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`) +
+    row('Gross area A<sub>g</sub>', fmt(Ag)+' mm²') +
+    row('Slenderness l<sub>e</sub>/least dimension', fmt(slender,1)+' (short if &lt; 12)') +
+    row('Minimum eccentricity e<sub>min</sub>', `${fmt(eminB)} / ${fmt(eminD)} mm`) +
+    row('Steel required A<sub>sc</sub>', fmt(AscReq)+' mm² ('+fmt(100*AscReq/Ag,2)+'%)') +
+    row('Steel limits (0.8% – 6%)', `${fmt(ascMin)} – ${fmt(ascMax)} mm²`) +
+    row('Provide longitudinal bars', `${nBars}–${bar} mm (${fmt(AscProv)} mm²)`) +
+    row('Axial capacity with provided steel', fmt(PuCap/1e3)+' kN') +
+    row('Ties', `${tieDia} mm @ ${roundDown25(tiePitch)} mm c/c`) +
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function bond(){
+  const phi=num('d_phi'), fck=num('d_fck'), fy=num('d_fy');
+  const TAU_BD={20:1.2,25:1.4,30:1.5,35:1.7,40:1.9};
+  let tbd=TAU_BD[fck];
+  if ($('d_type').value==='deformed') tbd*=1.6;
+  if ($('d_state').value==='compression') tbd*=1.25;
+  const Ld = phi*0.87*fy/(4*tbd);
+  $('d_out').innerHTML =
+    row('Design bond stress τ<sub>bd</sub>', fmt(tbd,2)+' N/mm²') +
+    row('Development length L<sub>d</sub>', fmt(Ld)+' mm') +
+    row('In bar diameters', fmt(Ld/phi,1)+' φ') +
+    `<div class="verdict ok">Anchor ${phi} mm Fe${fy} bars at least ${fmt(Math.ceil(Ld/10)*10)} mm into M${fck} concrete (${$('d_state').value}).</div>`;
+}
+
+
+function twoway(){
+  const lx=num('t_lx'), ly=num('t_ly'), D=num('t_D'), cover=num('t_cover'), wu=num('t_wu');
+  const fck=num('t_fck'), fy=num('t_fy'), bar=num('t_bar'), out=$('t_out');
+  const dur=durability('t_exp',cover,fck);
+  const dx=D-cover-bar/2, dy=dx-bar;
+  if(!(lx>0&&ly>=lx&&dx>0)){out.innerHTML='<div class="verdict bad">Check spans (l<sub>y</sub> ≥ l<sub>x</sub>) and depth.</div>';return;}
+  const r=ly/lx;
+  const R=[1,1.1,1.2,1.3,1.4,1.5,1.75,2,2.5,3];
+  const AX=[0.062,0.074,0.084,0.093,0.099,0.104,0.113,0.118,0.122,0.124];
+  const AY=[0.062,0.061,0.059,0.055,0.051,0.046,0.037,0.029,0.020,0.014];
+  const interp=(arr)=>{ if(r<=R[0])return arr[0]; if(r>=R[R.length-1])return arr[arr.length-1];
+    for(let i=1;i<R.length;i++) if(r<=R[i]){const f=(r-R[i-1])/(R[i]-R[i-1]);return arr[i-1]+f*(arr[i]-arr[i-1]);} };
+  const ax=interp(AX), ay=interp(AY);
+  const Mx=ax*wu*lx*lx, My=ay*wu*lx*lx;
+  const astMin=(fy===250?0.0015:0.0012)*1000*D;
+  const Astx=Math.max(astForMu(Mx*1e6,fck,fy,1000,dx)||0,astMin);
+  const Asty=Math.max(astForMu(My*1e6,fck,fy,1000,dy)||0,astMin);
+  const spx=roundDown25(Math.min(barArea(bar)/Astx*1000,3*dx,300));
+  const spy=roundDown25(Math.min(barArea(bar)/Asty*1000,3*dy,300));
+  let verdict;
+  if(dur.problems.length) verdict=['warn','Durability (Tables 5 & 16): '+dur.problems.join('; ')+'.'];
+  else if(r>2) verdict=['warn','l<sub>y</sub>/l<sub>x</sub> > 2 — design as one-way slab (Annex D-1.11).'];
+  else if(lx*1000/D>(fy===250?35:28)) verdict=['warn',`Short-span/overall-depth = ${fmt(lx*1000/D,1)} exceeds ${fy===250?35:28} for simply supported two-way slab (Cl. 23.2.1) — increase depth.`];
+  else verdict=['ok',`Provide ${bar} mm @ ${spx} mm c/c in short-span direction (bottom layer) and ${bar} mm @ ${spy} mm c/c in long-span direction.`];
+  out.innerHTML=row('Exposure / nominal cover',`${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`)+
+    row('l<sub>y</sub>/l<sub>x</sub>',fmt(r,2))+row('Effective depths d<sub>x</sub> / d<sub>y</sub>',fmt(dx)+' / '+fmt(dy)+' mm')+
+    row('Coefficients α<sub>x</sub> / α<sub>y</sub>',fmt(ax,3)+' / '+fmt(ay,3))+
+    row('M<sub>x</sub> / M<sub>y</sub>',fmt(Mx,1)+' / '+fmt(My,1)+' kN·m/m')+
+    row('Steel required (x / y)',fmt(Astx)+' / '+fmt(Asty)+' mm²/m')+
+    row('Minimum steel',fmt(astMin)+' mm²/m')+
+    row('Provide (x / y)',`${bar} mm @ ${spx} / ${spy} mm c/c`)+
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function colSectionPM(b,D,dc,Asc,fck,fy,xu){
+  const epsTop = xu<=D ? 0.0035 : 0.0035/(1+0.75*(1-D/xu));
+  let P=0,M=0; const n=80, dy=D/n;
+  for(let i=0;i<n;i++){
+    const y=(i+0.5)*dy, eps=epsTop*(1-y/xu);
+    if(eps<=0) continue;
+    const sig = eps<0.002 ? 0.446*fck*(2*eps/0.002-Math.pow(eps/0.002,2)) : 0.446*fck;
+    const F=sig*b*dy; P+=F; M+=F*(D/2-y);
+  }
+  [dc,D-dc].forEach(y=>{
+    const eps=epsTop*(1-y/xu);
+    const sig = eps>=0 ? steelStress(fy,eps) : -steelStress(fy,-eps);
+    const F=sig*Asc/2; P+=F; M+=F*(D/2-y);
+  });
+  return {P,M};
+}
+function colMomentCapacity(b,D,dc,Asc,fck,fy,Pu){
+  let lo=5, hi=30*D;
+  if(colSectionPM(b,D,dc,Asc,fck,fy,hi).P < Pu) return null;
+  for(let i=0;i<50;i++){ const mid=(lo+hi)/2;
+    if(colSectionPM(b,D,dc,Asc,fck,fy,mid).P < Pu) lo=mid; else hi=mid; }
+  return colSectionPM(b,D,dc,Asc,fck,fy,(lo+hi)/2).M;
+}
+function colmoment(){
+  const b=num('m_b'),D=num('m_D'),Pu=num('m_Pu')*1e3,Mu=num('m_Mu')*1e6,l=num('m_l');
+  const fck=num('m_fck'),fy=num('m_fy'),bar=num('m_bar'),cover=num('m_cover'),out=$('m_out');
+  const dur=durability('m_exp',cover,fck,Math.max(40,bar));
+  const dc=cover+8+bar/2, Ag=b*D;
+  const emin=Math.max(l*1000/500+D/30,20);
+  const MuDesign=Math.max(Mu,Pu*emin);
+  let AscReq=null;
+  const capAt=Asc=>colMomentCapacity(b,D,dc,Asc,fck,fy,Pu);
+  if(capAt(0.06*Ag)!==null && capAt(0.06*Ag)>=MuDesign){
+    let lo=0.008*Ag, hi=0.06*Ag;
+    if(capAt(lo)>=MuDesign) AscReq=lo;
+    else { for(let i=0;i<28;i++){const mid=(lo+hi)/2; if(capAt(mid)>=MuDesign)hi=mid;else lo=mid;} AscReq=hi; }
+  }
+  let verdict, rows='';
+  if(AscReq===null){
+    verdict=['bad','Section cannot carry this P<sub>u</sub> + M<sub>u</sub> even at 6% steel — increase size or grade.'];
+  } else {
+    let nBars=Math.max(4,Math.ceil(AscReq/barArea(bar)));
+    if(nBars%2)nBars++;
+    const AscProv=nBars*barArea(bar), MuCap=capAt(AscProv);
+    rows=row('Steel required A<sub>sc</sub>',fmt(AscReq)+' mm² ('+fmt(100*AscReq/Ag,2)+'%)')+
+      row('Provide longitudinal bars',`${nBars}–${bar} mm (${fmt(AscProv)} mm²)`)+
+      row('Moment capacity at this P<sub>u</sub>',fmt(MuCap/1e6,1)+' kN·m');
+    if(dur.problems.length) verdict=['warn','Durability (Tables 5 & 16): '+dur.problems.join('; ')+'.'];
+    else verdict=['ok',`Provide ${nBars}–${bar} mm bars equally on the two faces in the bending direction, ties per Cl. 26.5.3.2. Capacity ${fmt(MuCap/1e6,1)} ≥ ${fmt(MuDesign/1e6,1)} kN·m.`];
+  }
+  out.innerHTML=row('Exposure / nominal cover',`${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`)+
+    row('Effective cover d′',fmt(dc)+' mm')+
+    row('Minimum eccentricity e<sub>min</sub>',fmt(emin)+' mm')+
+    row('Design moment (incl. e<sub>min</sub>)',fmt(MuDesign/1e6,1)+' kN·m')+
+    row('P<sub>u</sub>/(f<sub>ck</sub>bD)',fmt(Pu/(fck*b*D),3))+
+    row('M<sub>u</sub>/(f<sub>ck</sub>bD²)',fmt(MuDesign/(fck*b*D*D),3))+rows+
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function footing(){
+  const P=num('f_P'),sbc=num('f_sbc'),cb=num('f_cb'),cD=num('f_cD'),D=num('f_D'),cover=num('f_cover');
+  const fck=num('f_fck'),fy=num('f_fy'),bar=num('f_bar'),out=$('f_out');
+  const dur=durability('f_exp',cover,fck,50);
+  if(!(P>0&&sbc>0&&D>0)){out.innerHTML='<div class="verdict bad">Check load, SBC and depth.</div>';return;}
+  const Areq=1.1*P/sbc;
+  const B=Math.ceil(Math.sqrt(Areq)*10)/10; /* square, round up 100 mm */
+  const qSer=1.1*P/(B*B), Pu=1.5*P, qu=Pu/(B*B);
+  const d=D-cover-bar; /* average of two layers */
+  const ax=(B*1000-cb)/2/1000, ay=(B*1000-cD)/2/1000;
+  const Mx=qu*B*ax*ax/2, My=qu*B*ay*ay/2; /* kN·m total */
+  const astMin=(fy===250?0.0015:0.0012)*B*1000*D;
+  const Astx=Math.max(astForMu(Mx*1e6,fck,fy,B*1000,d)||0,astMin);
+  const Asty=Math.max(astForMu(My*1e6,fck,fy,B*1000,d)||0,astMin);
+  const nx=Math.max(2,Math.ceil(Astx/barArea(bar))), ny=Math.max(2,Math.ceil(Asty/barArea(bar)));
+  const spx=(B*1000-2*cover-bar)/(nx-1), spy=(B*1000-2*cover-bar)/(ny-1);
+  /* punching */
+  const bo=2*((cb+d)+(cD+d)), Vp=qu*(B*B-(cb+d)*(cD+d)/1e6)*1e3;
+  const ks=Math.min(1,0.5+Math.min(cb,cD)/Math.max(cb,cD));
+  const tauP=Vp/(bo*d), tauPallow=ks*0.25*Math.sqrt(fck);
+  /* one-way shear, worse direction */
+  const pt=100*Math.min(nx,ny)*barArea(bar)/(B*1000*d);
+  const tauOne=Math.max(qu*B*Math.max(ax-d/1000,0),qu*B*Math.max(ay-d/1000,0))*1e3/(B*1000*d);
+  const tcOne=tauC(fck,pt);
+  /* development length available */
+  const tauBd={20:1.2,25:1.4,30:1.5,35:1.7,40:1.9}[fck]*1.6;
+  const Ld=bar*0.87*fy/(4*tauBd), LdAvail=Math.min(ax,ay)*1000-cover;
+  let verdict;
+  if(dur.problems.length) verdict=['warn','Durability (Tables 5 & 16): '+dur.problems.join('; ')+'.'];
+  else if(tauP>tauPallow) verdict=['bad',`Punching shear ${fmt(tauP,2)} exceeds ${fmt(tauPallow,2)} N/mm² — increase footing depth.`];
+  else if(tauOne>tcOne) verdict=['warn',`One-way shear ${fmt(tauOne,2)} exceeds τ<sub>c</sub> ${fmt(tcOne,2)} N/mm² — increase depth or steel.`];
+  else if(LdAvail<Ld) verdict=['warn',`Development length available ${fmt(LdAvail)} mm is less than required ${fmt(Ld)} mm — use smaller bars or hooks.`];
+  else verdict=['ok',`Provide ${fmt(B,1)} × ${fmt(B,1)} m footing, ${fmt(D)} mm deep, ${nx}–${bar} mm bars one way and ${ny}–${bar} mm the other way.`];
+  out.innerHTML=row('Exposure / nominal cover',`${dur.e.label} / ${fmt(cover)} mm (req. ${fmt(dur.reqCover)} mm)`)+
+    row('Area required',fmt(Areq,2)+' m²')+row('Footing size provided',fmt(B,1)+' × '+fmt(B,1)+' m')+
+    row('Service pressure (incl. 10%)',fmt(qSer)+' kN/m² (SBC '+fmt(sbc)+')')+
+    row('Factored pressure q<sub>u</sub>',fmt(qu)+' kN/m²')+
+    row('Effective depth d (avg)',fmt(d)+' mm')+
+    row('Bending moment at face',fmt(Math.max(Mx,My),1)+' kN·m')+
+    row('Steel required (x / y)',fmt(Astx)+' / '+fmt(Asty)+' mm²')+
+    row('Provide bars (x / y)',`${nx}–${bar} mm @ ${fmt(spx)} / ${ny}–${bar} mm @ ${fmt(spy)} mm c/c`)+
+    row('Punching shear τ<sub>v</sub> / allowed',fmt(tauP,2)+' / '+fmt(tauPallow,2)+' N/mm²')+
+    row('One-way shear τ<sub>v</sub> / τ<sub>c</sub>',fmt(tauOne,2)+' / '+fmt(tcOne,2)+' N/mm²')+
+    row('L<sub>d</sub> required / available',fmt(Ld)+' / '+fmt(LdAvail)+' mm')+
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function service(){
+  const L=num('v_L'),basic=num('v_sup'),b=num('v_b'),D=num('v_D'),cover=num('v_cover'),bar=num('v_bar');
+  const Ast=num('v_Ast'),Asc=num('v_Asc'),spacing=num('v_spacing'),Ms=num('v_Ms')*1e6;
+  const fck=num('v_fck'),fy=num('v_fy'),out=$('v_out');
+  const d=D-cover-8-bar/2;
+  if(!(L>0&&d>0&&Ast>0)){out.innerHTML='<div class="verdict bad">Check span, depth and steel.</div>';return;}
+  const pt=100*Ast/(b*d), pc=100*Asc/(b*d);
+  const AstReq=astForMu(1.5*Ms,fck,fy,b,d)||Ast;
+  const fs=0.58*fy*Math.min(AstReq/Ast,1);
+  let kt=1/(0.225+0.00322*fs-0.625*Math.log10(1/Math.max(pt,0.1)));
+  kt=Math.min(Math.max(kt,0.8),2.0);
+  const kc=1+pc/(3+pc);
+  let allow=basic*kt*kc;
+  if(L>10&&basic>7) allow*=10/L;
+  const actual=L*1000/d;
+  /* crack width, Annex F approximation */
+  const sigmaCbc={20:7,25:8.5,30:10,35:11.5,40:13}[fck], m=280/(3*sigmaCbc);
+  const ma=m*Ast/b, x=-ma+Math.sqrt(ma*ma+2*ma*d);
+  const fsSer=Ms/(Ast*(d-x/3));
+  const eps1=fsSer/200000*(D-x)/(d-x);
+  const epsM=Math.max(eps1-b*Math.pow(D-x,2)/(3*200000*Ast*(d-x)),0);
+  const acr=Math.sqrt(Math.pow(spacing/2,2)+Math.pow(cover+bar/2,2))-bar/2;
+  const w=3*acr*epsM/(1+2*Math.max(acr-cover,0)/(D-x));
+  let verdict;
+  if(actual>allow) verdict=['bad',`Span/depth ${fmt(actual,1)} exceeds allowable ${fmt(allow,1)} — increase depth or compression steel.`];
+  else if(w>0.3) verdict=['warn',`Crack width ${fmt(w,2)} mm exceeds 0.3 mm — use smaller bars at closer spacing or more steel.`];
+  else verdict=['ok',`Deflection (span/depth ${fmt(actual,1)} ≤ ${fmt(allow,1)}) and crack width (${fmt(w,2)} ≤ 0.30 mm) both satisfy IS 456.`];
+  out.innerHTML=row('Effective depth d',fmt(d)+' mm')+
+    row('p<sub>t</sub> / p<sub>c</sub>',fmt(pt,2)+' / '+fmt(pc,2)+' %')+
+    row('Steel stress f<sub>s</sub> (Fig. 4)',fmt(fs)+' N/mm²')+
+    row('Modification factors k<sub>t</sub> / k<sub>c</sub>',fmt(kt,2)+' / '+fmt(kc,2))+
+    row('Allowable span/depth',fmt(allow,1))+row('Actual span/depth',fmt(actual,1))+
+    row('Cracked neutral axis x',fmt(x)+' mm')+
+    row('Service steel stress',fmt(fsSer)+' N/mm²')+
+    row('Crack width (Annex F approx)',fmt(w,2)+' mm')+
+    `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
+}
+
+function calcAll(){ beam(); slab(); column(); twoway(); colmoment(); footing(); service(); bond(); }
+document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', calcAll));
+[['b_exp','b_cover',0],['s_exp','s_cover',0],['c_exp','c_cover',40],['t_exp','t_cover',0],['m_exp','m_cover',40],['f_exp','f_cover',50]].forEach(([expId,coverId,minCover]) => {
+  $(expId).addEventListener('change', () => {
+    $(coverId).value = Math.max(EXPOSURE[$(expId).value].cover, minCover);
+    calcAll();
+  });
+});
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); $(t.dataset.panel).classList.add('active');
+}));
+calcAll();
+</script>
+</body>
+</html>
