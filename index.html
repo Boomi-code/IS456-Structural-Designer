@@ -53,7 +53,7 @@
 <header><div class="wrap" style="padding-bottom:0">
   <h1>IS 456 <span>Structural Designer</span></h1>
   <p>Reinforced concrete design to IS 456:2000 (limit state method) — beam flexure, shear &amp; torsion, one-way &amp; two-way slabs, columns (axial and with moment),
-     isolated footing, serviceability and development length. Enter values; results update live.</p>
+     isolated footing, serviceability, development length and IS 13920 seismic detailing. Enter values; results update live.</p>
 </div></header>
 
 <div class="wrap">
@@ -66,6 +66,7 @@
     <button class="tab" data-panel="footing">Footing</button>
     <button class="tab" data-panel="service">Deflection &amp; crack</button>
     <button class="tab" data-panel="bond">Development length</button>
+    <button class="tab" data-panel="seismic">Seismic detailing</button>
   </div>
 
   <!-- BEAM -->
@@ -255,6 +256,81 @@
       <label>Steel grade<select id="v_fy"><option>250</option><option selected>415</option><option>500</option></select></label>
     </div><div class="results"><h3>Check result</h3><div id="v_out"></div></div></div>
     <p class="note">Approximate deemed-to-satisfy deflection check and Annex F crack width for a rectangular beam. Long-term creep/shrinkage deflection for spans over 10 m needs Annex C calculation.</p>
+  </section>
+
+  <!-- SEISMIC DETAILING -->
+  <section class="panel" id="seismic">
+    <h2>Seismic detailing — IS 13920:2016</h2>
+    <p class="ref">Ductile detailing of moment-resisting frame beams, columns and beam–column joints, including Amendment No. 1 (2017) and Amendment No. 2 (2020). Moments of resistance must be calculated from the reinforcement actually provided.</p>
+
+    <h3 style="color:var(--navy);margin:18px 0 12px">1. Beam detailing and capacity-design shear</h3>
+    <div class="grid"><div class="fields">
+      <label>Beam width b (mm)<input id="sd_bb" type="number" value="300"></label>
+      <label>Overall depth D (mm)<input id="sd_bD" type="number" value="600"></label>
+      <label>Effective depth d (mm)<input id="sd_bd" type="number" value="550"></label>
+      <label>Clear span L<sub>AB</sub> (m)<input id="sd_bspan" type="number" step="0.1" value="6"></label>
+      <label>Concrete grade f<sub>ck</sub> (N/mm²)<input id="sd_bfck" type="number" value="25"></label>
+      <label>Longitudinal steel f<sub>y</sub> (N/mm²)<input id="sd_bfy" type="number" value="500"></label>
+      <label>Top steel at joint face (mm²)<input id="sd_btop" type="number" value="1257"></label>
+      <label>Bottom steel at joint face (mm²)<input id="sd_bbot" type="number" value="804"></label>
+      <label>Minimum steel on either face anywhere (mm²)<input id="sd_bminany" type="number" value="396"></label>
+      <label>Smallest longitudinal bar (mm)<input id="sd_bsmall" type="number" value="16"></label>
+      <label>Gravity shear at A, 1.2(D+L) (kN)<input id="sd_bgravA" type="number" value="144"></label>
+      <label>Gravity shear at B, 1.2(D+L) (kN)<input id="sd_bgravB" type="number" value="144"></label>
+      <label>Analysis shear demand (kN)<input id="sd_banalysis" type="number" value="180"></label>
+      <label>M<sub>uA</sub> sagging resistance (kN·m)<input id="sd_bMuAs" type="number" value="180"></label>
+      <label>M<sub>uB</sub> hogging resistance (kN·m)<input id="sd_bMuBh" type="number" value="280"></label>
+      <label>M<sub>uA</sub> hogging resistance (kN·m)<input id="sd_bMuAh" type="number" value="280"></label>
+      <label>M<sub>uB</sub> sagging resistance (kN·m)<input id="sd_bMuBs" type="number" value="180"></label>
+      <label>Link diameter (mm)<input id="sd_blinkdia" type="number" value="10"></label>
+      <label>Link legs<input id="sd_blinklegs" type="number" value="2"></label>
+      <label>Link steel f<sub>y</sub> (N/mm²)<input id="sd_blinkfy" type="number" value="415"></label>
+      <label>Link spacing provided at ends (mm)<input id="sd_blinkspacing" type="number" value="90"></label>
+    </div><div class="results"><h3>Beam result</h3><div id="sd_beam_out"></div></div></div>
+    <p class="note">Closed vertical links only, with 135° hooks. Lap splices must stay outside joints, hinge zones and other likely yielding regions; not more than 50% of bars should be spliced at one section.</p>
+
+    <h3 style="color:var(--navy);margin:26px 0 12px">2. Column, strong-column–weak-beam and confinement</h3>
+    <div class="grid"><div class="fields">
+      <label>Column width b (mm)<input id="sd_cb" type="number" value="450"></label>
+      <label>Column depth D (mm)<input id="sd_cD" type="number" value="450"></label>
+      <label>Clear height (mm)<input id="sd_cclear" type="number" value="3000"></label>
+      <label>Storey height h<sub>st</sub> (m)<input id="sd_cstorey" type="number" step="0.1" value="3.3"></label>
+      <label>Clear cover to links (mm)<input id="sd_ccover" type="number" value="40"></label>
+      <label>Concrete grade f<sub>ck</sub> (N/mm²)<input id="sd_cfck" type="number" value="25"></label>
+      <label>Longitudinal steel provided (mm²)<input id="sd_csteel" type="number" value="2513"></label>
+      <label>Smallest longitudinal bar (mm)<input id="sd_csmall" type="number" value="20"></label>
+      <label>Largest beam bar through joint (mm)<input id="sd_cbeambar" type="number" value="20"></label>
+      <label>Beam moment capacity 1 (kN·m)<input id="sd_cMb1" type="number" value="260"></label>
+      <label>Beam moment capacity 2 (kN·m)<input id="sd_cMb2" type="number" value="170"></label>
+      <label>Column capacity above joint (kN·m)<input id="sd_cMcAbove" type="number" value="310"></label>
+      <label>Column capacity below joint (kN·m)<input id="sd_cMcBelow" type="number" value="320"></label>
+      <label>Analysis shear demand (kN)<input id="sd_canalysis" type="number" value="150"></label>
+      <label>Confining link diameter (mm)<input id="sd_clinkdia" type="number" value="12"></label>
+      <label>Confining link spacing provided (mm)<input id="sd_clinkspacing" type="number" value="100"></label>
+      <label>Link steel f<sub>y</sub> (N/mm²)<input id="sd_clinkfy" type="number" value="415"></label>
+      <label>Longer link dimension h, after cross-ties (mm)<input id="sd_ch" type="number" value="185"></label>
+    </div><div class="results"><h3>Column result</h3><div id="sd_column_out"></div></div></div>
+    <p class="note">Column laps belong only in the central half of the clear height, with closed links at not more than 100 mm over the lap. Special confining reinforcement must continue at least 300 mm into a footing or mat.</p>
+
+    <h3 style="color:var(--navy);margin:26px 0 12px">3. Beam–column joint shear and anchorage</h3>
+    <div class="grid"><div class="fields">
+      <label>Beam width b<sub>b</sub> (mm)<input id="sd_jbb" type="number" value="300"></label>
+      <label>Column width b<sub>c</sub>, perpendicular to shear (mm)<input id="sd_jbc" type="number" value="450"></label>
+      <label>Column depth h<sub>c</sub>, along shear (mm)<input id="sd_jhc" type="number" value="450"></label>
+      <label>Concrete grade f<sub>ck</sub> (N/mm²)<input id="sd_jfck" type="number" value="25"></label>
+      <label>Beam steel f<sub>y</sub> (N/mm²)<input id="sd_jfy" type="number" value="500"></label>
+      <label>Joint confinement<select id="sd_jfaces"><option value="4" selected>Beams confine all four faces</option><option value="3">Beams confine three faces</option><option value="other">Other joint</option></select></label>
+      <label>Beam tension steel, side 1 (mm²)<input id="sd_jAs1" type="number" value="1257"></label>
+      <label>Beam tension steel, side 2 (mm²)<input id="sd_jAs2" type="number" value="804"></label>
+      <label>Column shear at joint V<sub>col</sub> (kN)<input id="sd_jVcol" type="number" step="0.1" value="182.4"></label>
+      <label>Largest beam bar through joint (mm)<input id="sd_jbeambar" type="number" value="20"></label>
+      <label>Beam width coverage on each face (%)<input id="sd_jcoverage" type="number" value="75"></label>
+      <label>Joint link spacing provided (mm)<input id="sd_jlinkspacing" type="number" value="100"></label>
+      <label>Exterior-joint bar diameter d<sub>b</sub> (mm)<input id="sd_janchbar" type="number" value="20"></label>
+      <label>Development length L<sub>d</sub> in tension (mm)<input id="sd_jLd" type="number" value="971"></label>
+      <label>90° bend allowance (mm)<input id="sd_jbend" type="number" value="160"></label>
+    </div><div class="results"><h3>Joint result</h3><div id="sd_joint_out"></div></div></div>
+    <p class="note">Check joint shear in both principal directions. This module does not design structural walls, coupling beams, flat slabs, gravity columns or the seismic analysis itself.</p>
   </section>
 
   <div class="actions">
@@ -711,7 +787,169 @@ function service(){
     `<div class="verdict ${verdict[0]}">${verdict[1]}</div>`;
 }
 
-function calcAll(){ beam(); slab(); column(); twoway(); colmoment(); footing(); service(); bond(); }
+function seismicCalc(i){
+  const b=i.beam, c=i.column, j=i.joint;
+  const rhoMin=0.24*Math.sqrt(b.fck)/b.fy;
+  const asMin=Math.max(rhoMin*b.b*b.d,2*barArea(12));
+  const asMax=0.025*b.b*b.d;
+  const hingeLength=2*b.d;
+  const endSpacingLimit=Math.min(b.d/4,6*b.smallest,100);
+  const midSpacingLimit=b.d/2;
+  const swayRight=1.4*(b.MuAs+b.MuBh)/b.clearSpan;
+  const swayLeft=1.4*(b.MuAh+b.MuBs)/b.clearSpan;
+  const beamShearA=Math.max(b.analysis,Math.abs(b.gravityA-swayRight),Math.abs(b.gravityA+swayLeft));
+  const beamShearB=Math.max(b.analysis,Math.abs(b.gravityB+swayRight),Math.abs(b.gravityB-swayLeft));
+  const beamDesignShear=Math.max(beamShearA,beamShearB);
+  const beamLinkArea=b.linkLegs*barArea(b.linkDia);
+  const beamLinkFy=Math.min(b.linkFy,415);
+  const beamRequiredSpacing=0.87*beamLinkFy*beamLinkArea*b.d/(beamDesignShear*1000);
+  const beamLinkCapacity=0.87*beamLinkFy*beamLinkArea*b.d/b.linkSpacing/1000;
+  const beamChecks={
+    width:b.b>=200,
+    proportion:b.b/b.D>0.3,
+    depth:b.D<=b.clearSpan*1000/4,
+    topSteel:b.top>=asMin&&b.top<=asMax,
+    bottomSteel:b.bottom>=asMin&&b.bottom<=asMax,
+    reversal:b.bottom>=0.5*b.top,
+    continuity:b.minAny>=Math.max(asMin,0.25*b.top),
+    linkDia:b.linkDia>=8,
+    spacing:b.linkSpacing<=Math.min(endSpacingLimit,beamRequiredSpacing),
+    shearCapacity:beamLinkCapacity>=beamDesignShear
+  };
+
+  const colMinDim=Math.min(c.b,c.D), colMaxDim=Math.max(c.b,c.D);
+  const colRequiredDim=Math.max(300,20*c.beamBar);
+  const colAspect=colMinDim/colMaxDim;
+  const colSteelPct=100*c.steel/(c.b*c.D);
+  const sumMb=c.Mb1+c.Mb2, sumMc=c.McAbove+c.McBelow;
+  const scwbRequired=1.4*sumMb;
+  const colCapacityShear=1.4*sumMb/c.storeyHeight;
+  const colDesignShear=Math.max(c.analysis,colCapacityShear);
+  const lo=Math.max(colMaxDim,c.clearHeight/6,450);
+  const colCodeSpacing=6*c.smallest;
+  const colPracticeSpacing=Math.min(colMinDim/4,100,colCodeSpacing);
+  const Ag=c.b*c.D;
+  const Ak=Math.max(0,c.b-2*c.cover)*Math.max(0,c.D-2*c.cover);
+  const h=Math.min(c.h,300);
+  const ash1=0.18*c.linkSpacing*h*(c.fck/c.linkFy)*(Ag/Ak-1);
+  const ash2=0.05*c.linkSpacing*h*c.fck/c.linkFy;
+  const ashRequired=Math.max(ash1,ash2);
+  const ashProvided=barArea(c.linkDia);
+  const ashPerMm=Math.max(0.18*h*(c.fck/c.linkFy)*(Ag/Ak-1),0.05*h*c.fck/c.linkFy);
+  const colMaxSpacingForDia=ashProvided/ashPerMm;
+  const colOutsideSpacing=colMinDim/2;
+  const colChecks={
+    size:colMinDim>=colRequiredDim,
+    aspect:colAspect>=0.4,
+    steel:colSteelPct>=0.8&&colSteelPct<=6,
+    scwb:sumMc>=scwbRequired,
+    linkDia:c.linkDia>=(c.smallest>32?10:8),
+    spacing:c.linkSpacing<=colCodeSpacing,
+    ash:ashProvided>=ashRequired,
+    h:c.h<=300
+  };
+
+  const bj=j.bc>=j.bb?Math.min(j.bc,j.bb+0.5*j.hc):Math.min(j.bb,j.bc+0.5*j.hc);
+  const wj=j.hc, Aej=bj*wj;
+  const jointFactor=j.faces==='4'?1.5:(j.faces==='3'?1.2:1.0);
+  const jointDemand=Math.max(0,1.25*j.fy*(j.As1+j.As2)/1000-j.Vcol);
+  const jointTauDemand=jointDemand*1000/Aej;
+  const jointTauCapacity=jointFactor*Math.sqrt(j.fck);
+  const jointCapacity=jointTauCapacity*Aej/1000;
+  const fullyConfined=j.faces==='4'&&j.coverage>=75;
+  const jointLinkLimit=fullyConfined?150:colPracticeSpacing;
+  const anchorage=j.Ld+10*j.anchBar-j.bendAllowance;
+  const jointChecks={
+    shear:jointTauDemand<=jointTauCapacity,
+    width:j.hc>=20*j.beamBar,
+    links:j.linkSpacing<=jointLinkLimit
+  };
+
+  return {
+    beam:{rhoMin,asMin,asMax,hingeLength,endSpacingLimit,midSpacingLimit,swayRight,swayLeft,
+      beamShearA,beamShearB,beamDesignShear,beamLinkArea,beamRequiredSpacing,beamLinkCapacity,
+      hookExtension:Math.max(8*b.linkDia,75),checks:beamChecks,
+      pass:Object.values(beamChecks).every(Boolean)},
+    column:{colMinDim,colMaxDim,colRequiredDim,colAspect,colSteelPct,sumMb,sumMc,scwbRequired,
+      colCapacityShear,colDesignShear,lo,colCodeSpacing,colPracticeSpacing,Ag,Ak,h,ash1,ash2,
+      ashRequired,ashProvided,colMaxSpacingForDia,colOutsideSpacing,
+      hookExtension:Math.max(8*c.linkDia,75),lapStart:c.clearHeight/4,lapEnd:3*c.clearHeight/4,
+      checks:colChecks,pass:Object.values(colChecks).every(Boolean)},
+    joint:{bj,wj,Aej,jointFactor,jointDemand,jointTauDemand,jointTauCapacity,jointCapacity,
+      fullyConfined,jointLinkLimit,anchorage,checks:jointChecks,
+      pass:Object.values(jointChecks).every(Boolean)}
+  };
+}
+
+function seismic(){
+  const i={
+    beam:{b:num('sd_bb'),D:num('sd_bD'),d:num('sd_bd'),clearSpan:num('sd_bspan'),
+      fck:num('sd_bfck'),fy:num('sd_bfy'),top:num('sd_btop'),bottom:num('sd_bbot'),
+      minAny:num('sd_bminany'),smallest:num('sd_bsmall'),gravityA:num('sd_bgravA'),
+      gravityB:num('sd_bgravB'),analysis:num('sd_banalysis'),MuAs:num('sd_bMuAs'),
+      MuBh:num('sd_bMuBh'),MuAh:num('sd_bMuAh'),MuBs:num('sd_bMuBs'),
+      linkDia:num('sd_blinkdia'),linkLegs:num('sd_blinklegs'),linkFy:num('sd_blinkfy'),
+      linkSpacing:num('sd_blinkspacing')},
+    column:{b:num('sd_cb'),D:num('sd_cD'),clearHeight:num('sd_cclear'),
+      storeyHeight:num('sd_cstorey'),cover:num('sd_ccover'),fck:num('sd_cfck'),
+      steel:num('sd_csteel'),smallest:num('sd_csmall'),beamBar:num('sd_cbeambar'),
+      Mb1:num('sd_cMb1'),Mb2:num('sd_cMb2'),McAbove:num('sd_cMcAbove'),
+      McBelow:num('sd_cMcBelow'),analysis:num('sd_canalysis'),linkDia:num('sd_clinkdia'),
+      linkSpacing:num('sd_clinkspacing'),linkFy:num('sd_clinkfy'),h:num('sd_ch')},
+    joint:{bb:num('sd_jbb'),bc:num('sd_jbc'),hc:num('sd_jhc'),fck:num('sd_jfck'),
+      fy:num('sd_jfy'),faces:$('sd_jfaces').value,As1:num('sd_jAs1'),As2:num('sd_jAs2'),
+      Vcol:num('sd_jVcol'),beamBar:num('sd_jbeambar'),coverage:num('sd_jcoverage'),
+      linkSpacing:num('sd_jlinkspacing'),anchBar:num('sd_janchbar'),Ld:num('sd_jLd'),
+      bendAllowance:num('sd_jbend')}
+  };
+  const r=seismicCalc(i), b=r.beam, c=r.column, j=r.joint;
+  const tick=ok=>ok?'✓':'✗';
+  $('sd_beam_out').innerHTML=
+    row('Geometry b / b/D / D limit',`${tick(b.checks.width&&b.checks.proportion&&b.checks.depth)} ${fmt(i.beam.b)} mm / ${fmt(i.beam.b/i.beam.D,2)} / ${fmt(i.beam.clearSpan*250)} mm`)+
+    row('ρ<sub>min</sub> / steel limits per face',fmt(b.rhoMin*100,3)+'% · '+fmt(b.asMin)+'–'+fmt(b.asMax)+' mm²')+
+    row('Top / bottom steel at face',`${tick(b.checks.topSteel&&b.checks.bottomSteel)} ${fmt(i.beam.top)} / ${fmt(i.beam.bottom)} mm²`)+
+    row('Bottom ≥ ½ top; continuity ≥ ¼ top',`${tick(b.checks.reversal&&b.checks.continuity)} ${fmt(0.5*i.beam.top)} / ${fmt(Math.max(b.asMin,0.25*i.beam.top))} mm²`)+
+    row('Close-link zone from each face','2d = '+fmt(b.hingeLength)+' mm')+
+    row('Link spacing limit at ends / elsewhere',fmt(b.endSpacingLimit)+' / '+fmt(b.midSpacingLimit)+' mm')+
+    row('Capacity shear A / B',fmt(b.beamShearA,1)+' / '+fmt(b.beamShearB,1)+' kN')+
+    row('Design shear (concrete ignored)',fmt(b.beamDesignShear,1)+' kN')+
+    row('Link spacing required for shear',fmt(b.beamRequiredSpacing)+' mm')+
+    row('Provided link capacity',fmt(b.beamLinkCapacity,1)+' kN')+
+    row('135° hook extension','≥ '+fmt(b.hookExtension)+' mm')+
+    `<div class="verdict ${b.pass?'ok':'bad'}">${b.pass?'✓ Beam detailing and capacity-shear checks pass.':'✗ One or more beam checks fail — see the rows above.'}</div>`;
+
+  $('sd_column_out').innerHTML=
+    row('Minimum dimension required',`${tick(c.checks.size)} ${fmt(c.colMinDim)} ≥ ${fmt(c.colRequiredDim)} mm`)+
+    row('Aspect ratio b/D',`${tick(c.checks.aspect)} ${fmt(c.colAspect,2)} ≥ 0.40`)+
+    row('Longitudinal steel',`${tick(c.checks.steel)} ${fmt(c.colSteelPct,2)}% (0.8–6%)`)+
+    row('Strong column–weak beam',`${tick(c.checks.scwb)} ΣM<sub>c</sub> ${fmt(c.sumMc)} ≥ ${fmt(c.scwbRequired)} kN·m`)+
+    row('Capacity-design shear',fmt(c.colCapacityShear,1)+' kN')+
+    row('Design shear demand',fmt(c.colDesignShear,1)+' kN')+
+    row('Confining length l<sub>o</sub> each end',fmt(c.lo)+' mm')+
+    row('Confining spacing limit (amended)',fmt(c.colCodeSpacing)+' mm')+
+    row('Practical spacing incl. B/4 & 100 mm',fmt(c.colPracticeSpacing)+' mm')+
+    row('A<sub>g</sub> / A<sub>k</sub>',fmt(c.Ag)+' / '+fmt(c.Ak)+' mm²')+
+    row('A<sub>sh</sub> required / provided',`${tick(c.checks.ash)} ${fmt(c.ashRequired,1)} / ${fmt(c.ashProvided,1)} mm²`)+
+    row('Max spacing for provided link dia',fmt(c.colMaxSpacingForDia)+' mm')+
+    row('Link spacing outside l<sub>o</sub>','≤ '+fmt(c.colOutsideSpacing)+' mm')+
+    row('Lap zone from clear-height start',fmt(c.lapStart)+'–'+fmt(c.lapEnd)+' mm')+
+    row('135° hook extension','≥ '+fmt(c.hookExtension)+' mm')+
+    `<div class="verdict ${c.pass?'ok':'bad'}">${c.pass?'✓ Column detailing, SCWB and confinement checks pass.':'✗ One or more column checks fail — see the rows above.'}</div>`;
+
+  $('sd_joint_out').innerHTML=
+    row('Effective breadth b<sub>j</sub>',fmt(j.bj)+' mm')+
+    row('Effective joint area A<sub>ej</sub>',fmt(j.Aej)+' mm²')+
+    row('Joint shear demand V<sub>j</sub>',fmt(j.jointDemand,1)+' kN')+
+    row('Shear stress demand / capacity',`${tick(j.checks.shear)} ${fmt(j.jointTauDemand,2)} / ${fmt(j.jointTauCapacity,2)} N/mm²`)+
+    row('Joint shear capacity',fmt(j.jointCapacity,1)+' kN')+
+    row('Column width for beam bars',`${tick(j.checks.width)} ${fmt(i.joint.hc)} ≥ ${fmt(20*i.joint.beamBar)} mm`)+
+    row('Confining links through joint',j.fullyConfined?'At least half SCR; spacing ≤ 150 mm':'Full SCR required')+
+    row('Joint link spacing limit',`${tick(j.checks.links)} ≤ ${fmt(j.jointLinkLimit)} mm`)+
+    row('Exterior anchorage beyond inner face',fmt(j.anchorage)+' mm')+
+    `<div class="verdict ${j.pass?'ok':'bad'}">${j.pass?'✓ Joint shear, width and link-spacing checks pass.':'✗ One or more joint checks fail — see the rows above.'}</div>`;
+}
+
+function calcAll(){ beam(); slab(); column(); twoway(); colmoment(); footing(); service(); bond(); seismic(); }
 document.querySelectorAll('input,select').forEach(el => el.addEventListener('input', calcAll));
 [['b_exp','b_cover',0],['s_exp','s_cover',0],['c_exp','c_cover',40],['t_exp','t_cover',0],['m_exp','m_cover',40],['f_exp','f_cover',50]].forEach(([expId,coverId,minCover]) => {
   $(expId).addEventListener('change', () => {

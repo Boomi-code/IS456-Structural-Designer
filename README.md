@@ -21,8 +21,7 @@ Print button produces a PDF report of all modules.
 
 ## Not yet included
 
-Deflection/crack-width serviceability, torsion, two-way slab, column interaction diagrams,
-isolated/combined footing, staircase, retaining wall, seismic detailing (IS 13920).
+Combined footing, staircase, retaining wall, structural walls and coupling beams.
 
 ## Verification against published design examples (27 Dec 2026 audit)
 
@@ -53,5 +52,30 @@ before construction use.
   Verified: P=1000 kN, SBC=200, 400×400 column, D=500 → 2.4×2.4 m, punching 0.90/1.25, one-way 0.33/0.30 (warns, as in reference example).
 - **Deflection & crack width**: Cl. 23.2.1 span/depth with kt/kc modification factors, Annex F crack width approx.
   Default 6 m SS beam → allowable l/d 22.5 vs actual 11.9, crack width 0.21 mm.
-- Still not included: IS 13920 seismic detailing, biaxial column bending, slender-column additional
+- Still not included: biaxial column bending, slender-column additional
   moments, restrained two-way slab (Table 26), combined/raft footings, staircase, retaining wall.
+
+## Added in v3 (31 Dec 2026)
+
+- **Seismic detailing (IS 13920:2016, Amendments 1–2)**:
+  - Beam geometry, minimum/maximum longitudinal steel, moment-reversal steel ratios,
+    2d hinge-zone link spacing, capacity-design shear for both sway directions with concrete
+    contribution ignored, required/provided link capacity and 135° hook extension.
+  - Column minimum size and aspect ratio, longitudinal steel limits,
+    strong-column–weak-beam check (ΣMc ≥ 1.4ΣMb), capacity-design shear,
+    special confining length lo, amended spacing limit, rectangular-link Ash by both
+    expressions, lap zone and hook extension.
+  - Beam–column joint effective breadth/area, joint shear demand from beam bars at 1.25fy
+    less column shear, confinement-dependent shear strength, joint link requirement and
+    exterior-joint anchorage length.
+- Verification against published worked examples:
+  - Beam 300 × 600 mm, d = 550 mm, M25/Fe500: As,min = 396 mm², As,max = 4,125 mm²,
+    hinge zone = 1,100 mm, end-link spacing limit = 96 mm, capacity-design shear = 251.3 kN.
+  - Column 450 × 450 mm: ΣMc = 630 ≥ 602 kN·m, capacity shear = 182.4 kN,
+    lo = 500 mm, Ash required = 96.1 mm², so 12 mm links at 100 mm satisfy confinement.
+  - Joint check uses the same beam/column example data: bj = 450 mm,
+    Aej = 202,500 mm², Vj = 1,105.7 kN, demand/capacity = 5.46/7.50 N/mm²
+    for a joint confined on all four faces.
+- Not included: seismic analysis/loads, structural walls, coupling beams, flat slabs,
+  gravity-column provisions, foundations under seismic combinations, and member design
+  outside the beam/column/joint detailing checks above.
